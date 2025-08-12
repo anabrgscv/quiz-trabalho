@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Desafio do Trabalho — Quiz</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#94a3b8;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#04202a 0%,#071426 60%),var(--bg);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:28px}
+    .wrap{width:100%;max-width:920px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    header .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700}
+    header h1{font-size:20px;margin:0}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .meta{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .meta .info{color:var(--muted);font-size:13px}
+    .content{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    @media(max-width:880px){.content{grid-template-columns:1fr} .sidebar{order:2}}
+    .question{padding:12px;border-radius:10px;background:var(--glass);margin-bottom:12px}
+    .q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .q-text{font-size:16px;margin:0 0 8px 0}
+    .choices{display:flex;flex-direction:column;gap:8px}
+    .choice{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+    .choice:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .choice.selected{outline:2px solid rgba(6,182,212,0.18);background:linear-gradient(90deg,rgba(6,182,212,0.06),transparent)}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    button{background:var(--accent);border:none;color:#04202a;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)}
+    .sidebar{padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.02))}
+    .stat{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+    .stat div{font-size:14px}
+    .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#7c3aed);width:0%}
+    .result{display:none;padding:14px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);text-align:center}
+    .result.show{display:block}
+    small{color:var(--muted)}
+    footer.attribution{margin-top:14px;color:var(--muted);font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">DT</div>
+      <div>
+        <h1>Desafio do Trabalho</h1>
+        <div class="meta"><div class="info">Quiz interativo sobre o conceito de trabalho (histórico e social)</div></div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="content">
+        <main>
+          <div id="quiz-area"></div>
+
+          <div class="footer">
+            <div>
+              <button id="prev" class="ghost">Anterior</button>
+              <button id="next">Próxima</button>
+            </div>
+            <div><small id="hint">Dica: responda todas para ver o resultado</small></div>
+          </div>
+
+          <div id="result" class="result"></div>
+        </main>
+
+        <aside class="sidebar">
+          <div class="stat"><div>Tempo restante: <strong id="timer">--:--</strong></div>
+            <div>Questão: <strong id="qnum">0</strong>/<span id="total">0</span></div>
+          </div>
+          <div class="stat">
+            <div>Progresso</div>
+            <div class="progress" aria-hidden><i id="progressbar"></i></div>
+          </div>
+          <div class="stat"><div>Pontuação atual: <strong id="score">0</strong></div>
+            <div><button id="restart" class="ghost">Reiniciar</button></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <footer class="attribution">Edite as perguntas no arquivo (variável <code>QUESTIONS</code>) para adaptar ao conteúdo. Abra este arquivo no navegador.</footer>
+  </div>
+
+  <script>
+  // =====================
+  // QUESTIONS — edite aqui
+  // =====================
+  const QUESTIONS = [
+    {
+      type: 'mcq',
+      text: 'Qual termo o texto usa como oposto do trabalho?',
+      choices: ['Lazer','Desemprego','Repouso','Descanso eterno'],
+      answer: 1
+    },
+    {
+      type: 'mcq',
+      text: 'Segundo o texto, como a Antiguidade via o trabalho físico?',
+      choices: ['Atividade nobre','Atividade associada a escravos','Direito humano','Dever divino'],
+      answer: 1
+    },
+    {
+      type:'tf',
+      text: 'Na narrativa do Paraíso, não havia necessidade de trabalho.',
+      answer: true
+    },
+    {
+      type:'mcq',
+      text:'O que representa o mito de Sísifo no texto?',
+      choices:['Trabalho recompensador','Tarefa eterna e sem sentido recorrente','Direito humano','Caráter sagrado do trabalho'],
+      answer:1
+    },
+    {
+      type:'mcq',
+      text:'O que é a CLT no contexto brasileiro?',
+      choices:['Uma lei que regula o trabalho formal com carteira assinada','Um conjunto de mitos sobre trabalho','Uma prática religiosa','Um tipo de ocupação'],
+      answer:0
+    },
+    {
+      type:'tf',
+      text:'Trabalho e ocupação são exatamente a mesma coisa.',
+      answer: false
+    },
+    {
+      type:'fill',
+      text:'Complete: Segundo Giddens, o trabalho envolve _______ e _______. (duas palavras separadas por vírgula)',
+      answer:'mental, fisico'
+    },
+    {
+      type:'mcq',
+      text:'Uma pessoa voluntária em um abrigo, sem receber salário, tem sua ação classificada como:',
+      choices:['Trabalho remunerado','Ocupação sem remuneração','Lazer','Não é trabalho'],
+      answer:1
+    },
+    {
+      type:'mcq',
+      text:'Quando alguém pergunta "qual é sua ocupação?", o texto sugere que a resposta pode indicar:',
+      choices:['Formação ou profissão','Número do CPF','Endereço','Idade'],
+      answer:0
+    },
+    {
+      type:'tf',
+      text:'O trabalho sempre foi valorizado da mesma forma em todas as sociedades.',
+      answer:false
+    }
+  ];
+
+  // ================
+  // Quiz engine
+  // ================
+  let state = { index:0, answers: Array(QUESTIONS.length).fill(null), score:0, secondsLeft: 7*60 };
+  const quizArea = document.getElementById('quiz-area');
+  const qnum = document.getElementById('qnum');
+  const total = document.getElementById('total');
+  const progressbar = document.getElementById('progressbar');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const resultEl = document.getElementById('result');
+
+  total.textContent = QUESTIONS.length;
+
+  function formatTime(s){const mm = String(Math.floor(s/60)).padStart(2,'0'); const ss = String(s%60).padStart(2,'0'); return mm+':'+ss}
+
+  function startTimer(){
+    timerEl.textContent = formatTime(state.secondsLeft);
+    const t = setInterval(()=>{
+      state.secondsLeft--;
+      if(state.secondsLeft<=0){clearInterval(t); finishQuiz();}
+      timerEl.textContent = formatTime(state.secondsLeft);
+    },1000);
+  }
+
+  function render(){
+    quizArea.innerHTML='';
+    const q = QUESTIONS[state.index];
+    qnum.textContent = state.index+1;
+    const container = document.createElement('div'); container.className='question';
+    const header = document.createElement('div'); header.className='q-header';
+    const title = document.createElement('div'); title.innerHTML=`<strong>Questão ${state.index+1}</strong>`;
+    const type = document.createElement('div'); type.innerHTML=`<small>${q.type.toUpperCase()}</small>`;
+    header.appendChild(title); header.appendChild(type);
+    container.appendChild(header);
+
+    const p = document.createElement('p'); p.className='q-text'; p.textContent = q.text; container.appendChild(p);
+
+    const body = document.createElement('div'); body.className='choices';
+
+    if(q.type==='mcq'){
+      q.choices.forEach((c,i)=>{
+        const opt = document.createElement('div'); opt.className='choice'; opt.tabIndex=0; opt.textContent = c;
+        if(state.answers[state.index]===i) opt.classList.add('selected');
+        opt.addEventListener('click',()=>{ state.answers[state.index]=i; updateAfterAnswer(); render(); });
+        body.appendChild(opt);
+      });
+    } else if(q.type==='tf'){
+      ['Verdadeiro','Falso'].forEach((c,i)=>{
+        const opt = document.createElement('div'); opt.className='choice'; opt.tabIndex=0; opt.textContent = c;
+        const val = (i===0);
+        if(state.answers[state.index]===val) opt.classList.add('selected');
+        opt.addEventListener('click',()=>{ state.answers[state.index]=val; updateAfterAnswer(); render(); });
+        body.appendChild(opt);
+      });
+    } else if(q.type==='fill'){
+      const input = document.createElement('input'); input.type='text'; input.placeholder='Digite a resposta'; input.style.padding='10px'; input.style.borderRadius='8px'; input.style.width='100%';
+      if(state.answers[state.index]) input.value = state.answers[state.index];
+      input.addEventListener('input',e=>{ state.answers[state.index]=e.target.value; updateAfterAnswer(); });
+      body.appendChild(input);
+    }
+
+    container.appendChild(body);
+    quizArea.appendChild(container);
+
+    // update progress
+    const answered = state.answers.filter(a=>a!==null && a!==undefined && a!=='' ).length;
+    progressbar.style.width = Math.round((answered/QUESTIONS.length)*100)+'%';
+    scoreEl.textContent = state.score;
+  }
+
+  function updateAfterAnswer(){
+    // compute score loosely (only final compute will be exact)
+    state.score = 0;
+    state.answers.forEach((ans,i)=>{ if(ans!==null){ const q=QUESTIONS[i]; if(q.type==='mcq' || q.type==='tf'){ if(ans===q.answer) state.score+=10 } else if(q.type==='fill'){ const expected = String(q.answer).toLowerCase().replace(/\s+/g,''); const given = String(ans).toLowerCase().replace(/\s+/g,''); if(expected===given) state.score+=10 } }});
+  }
+
+  function finishQuiz(){
+    // final scoring and show breakdown
+    let correct=0; QUESTIONS.forEach((q,i)=>{ const ans=state.answers[i]; if(ans!==null && ans!==undefined){ if(q.type==='mcq' || q.type==='tf'){ if(ans===q.answer) correct++; } else if(q.type==='fill'){ const exp=String(q.answer).toLowerCase().replace(/\s+/g,''); const g=String(ans||'').toLowerCase().replace(/\s+/g,''); if(exp===g) correct++; } }});
+    const points = correct*10;
+    resultEl.innerHTML = `<h3>Resultado</h3><p>Perguntas corretas: <strong>${correct}/${QUESTIONS.length}</strong></p><p>Pontuação: <strong>${points}</strong></p><p><button id='review'>Rever respostas</button> <button id='again' class='ghost'>Jogar novamente</button></p>`;
+    resultEl.classList.add('show');
+    document.getElementById('review').addEventListener('click',()=>{ reviewMode(); });
+    document.getElementById('again').addEventListener('click',()=>{ resetQuiz(); });
+  }
+
+  function reviewMode(){
+    resultEl.classList.remove('show');
+    // show each question with correct/incorrect marks
+    quizArea.innerHTML='';
+    QUESTIONS.forEach((q,i)=>{
+      const block = document.createElement('div'); block.className='question';
+      const h = document.createElement('div'); h.className='q-header'; h.innerHTML=`<strong>Q${i+1}</strong> <small>${q.type.toUpperCase()}</small>`;
+      block.appendChild(h);
+      const t = document.createElement('p'); t.className='q-text'; t.textContent = q.text; block.appendChild(t);
+      const body = document.createElement('div'); body.className='choices';
+      if(q.type==='mcq'){
+        q.choices.forEach((c,ci)=>{
+          const o = document.createElement('div'); o.className='choice'; o.textContent = c; if(ci===q.answer) o.style.border='2px solid rgba(6,182,212,0.25)'; if(state.answers[i]===ci){ if(state.answers[i]===q.answer){ o.style.background='linear-gradient(90deg, rgba(6,182,212,0.06), transparent)' } else { o.style.opacity=0.6; o.style.textDecoration='line-through' }} body.appendChild(o);
+        });
+      } else if(q.type==='tf'){
+        ['Verdadeiro','Falso'].forEach((c,ci)=>{ const val=(ci===0); const o=document.createElement('div'); o.className='choice'; o.textContent=c; if(val===q.answer) o.style.border='2px solid rgba(6,182,212,0.25)'; if(state.answers[i]===val){ if(state.answers[i]===q.answer){ o.style.background='linear-gradient(90deg, rgba(6,182,212,0.06), transparent)'} else { o.style.opacity=0.6; o.style.textDecoration='line-through'} } body.appendChild(o); });
+      } else if(q.type==='fill'){
+        const ansText = document.createElement('div'); ansText.textContent = 'Sua resposta: ' + (state.answers[i]||'—'); ansText.style.marginBottom='6px'; body.appendChild(ansText);
+        const corr = document.createElement('div'); corr.textContent = 'Resposta esperada: ' + q.answer; corr.style.opacity=0.9; body.appendChild(corr);
+      }
+      block.appendChild(body); quizArea.appendChild(block);
+    });
+  }
+
+  function resetQuiz(){ state.index=0; state.answers=Array(QUESTIONS.length).fill(null); state.secondsLeft=7*60; state.score=0; resultEl.classList.remove('show'); render(); }
+
+  // controls
+  document.getElementById('next').addEventListener('click',()=>{ if(state.index<QUESTIONS.length-1) state.index++; else finishQuiz(); render(); });
+  document.getElementById('prev').addEventListener('click',()=>{ if(state.index>0) state.index--; render(); });
+  document.getElementById('restart').addEventListener('click',()=>{ if(confirm('Reiniciar quiz?')) resetQuiz(); });
+
+  // initialize
+  render(); startTimer();
+  </script>
+</body>
+</html>
